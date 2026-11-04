@@ -20,6 +20,7 @@ model Event {
   updatedAt      DateTime @updatedAt
   date           DateTime @db.Date
   time           DateTime @db.Time
+  startsAt       DateTime @db.Timestamptz(6)
   location       String
   description    String
   leagueWeek     Int
@@ -37,10 +38,7 @@ model Golfer {
   lastName    String
   hci         Float
   active      Boolean          @default(true)
-  // twoManTeam   TwoManTeam?      @relation(fields: [twoManTeamId], references: [id])
-  // twoManTeamId String?          @db.Uuid
   scores      Score[]
-  // new changes
   memberships TeamMembership[]
 }
 
@@ -50,13 +48,10 @@ model TwoManTeam {
   updatedAt   DateTime         @updatedAt
   number      Int              @default(1)
   active      Boolean          @default(true)
-  // golfers     Golfer[]
   scores      Matchups[]
-  // new changes
   memberships TeamMembership[]
 }
 
-// new changes
 model TeamMembership {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   createdAt DateTime @default(now()) @db.Timestamp(6)
