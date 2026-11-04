@@ -22,6 +22,7 @@ import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { Prisma } from "@prisma/client";
 import { buildFilterWhere, paginate } from "@/lib/paginate";
 import { getLeagueYear } from "@/lib/actions/siteSettings.actions";
+import { yearRangeUTC } from "@/lib/datetime";
 
 const GOLFER_FILTERS: FilterResolvers<Prisma.GolferWhereInput> = {
   status: (v) =>
@@ -50,7 +51,7 @@ export async function createGolfer(prevState: unknown, formData: FormData) {
       },
     });
 
-    revalidatePath("/admin/users");
+    revalidatePath("/admin/golfers");
     revalidatePublic("golfers", "teams", "scores");
 
     return { success: true, message: "Golfer registered successfully." };
@@ -122,12 +123,11 @@ export async function getAllGolfersWithScoreAverages(): Promise<
     const yearResult = await getLeagueYear();
     if (!yearResult.success) throw new Error("No year found in site settings!");
     const targetYear = yearResult.data;
-    const start = new Date(Date.UTC(targetYear, 0, 1));
-    const end = new Date(Date.UTC(targetYear + 1, 0, 1));
+    const { start, end } = yearRangeUTC(targetYear);
 
     const avgs = await prisma.score.groupBy({
       by: ["golferId"],
-      where: { event: { date: { gte: start, lt: end } } },
+      where: { event: { startsAt: { gte: start, lt: end } } },
       _avg: { score: true },
     });
 

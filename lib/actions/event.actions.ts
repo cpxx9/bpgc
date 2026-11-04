@@ -133,7 +133,7 @@ export async function getNextEvent() {
         startsAt: { gte: new Date() },
       },
       orderBy: {
-        date: "asc",
+        startsAt: "asc",
       },
     });
 
@@ -410,8 +410,6 @@ export async function getTwoManTeamsStandingsPublic(): Promise<
 }
 
 export async function updateEvent(event: UpdateEvent) {
-  let timeString = String(event.time);
-  timeString = String(`2000-01-01T${timeString}-05:00`);
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");

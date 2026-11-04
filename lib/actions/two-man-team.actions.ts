@@ -38,28 +38,6 @@ export async function createTwoManTeam(golfers: TwoManTeam) {
     if (golfers.golferOneID === golfers.golferTwoID)
       throw new Error("Teammates cannot be the same golfer!");
 
-    // new changes, update transaction to work with new memberships
-    // await prisma.$transaction(async (tx) => {
-    //   const newTwoManTeam = await tx.twoManTeam.create({ data: {} });
-    //   await tx.golfer.update({
-    //     where: {
-    //       id: golfers.golferOneID,
-    //     },
-    //     data: {
-    //       twoManTeamId: newTwoManTeam.id,
-    //     },
-    //   });
-
-    //   await tx.golfer.update({
-    //     where: {
-    //       id: golfers.golferTwoID,
-    //     },
-    //     data: {
-    //       twoManTeamId: newTwoManTeam.id,
-    //     },
-    //   });
-    // });
-
     await prisma.$transaction(async (tx) => {
       const newTwoManTeam = await tx.twoManTeam.create({ data: {} });
 

@@ -15,11 +15,7 @@ import {
 import { revalidatePath } from "next/cache";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { getLeagueYear } from "@/lib/actions/siteSettings.actions";
-
-const _currentYear = new Date().getFullYear();
-
-const startOfYear = new Date(new Date().getFullYear(), 0, 1);
-const endOfYear = new Date(new Date().getFullYear(), 11, 31);
+import { startOfTodayUTC, yearRangeUTC } from "@/lib/datetime";
 
 export async function createScore(prevState: unknown, formData: FormData) {
   try {
@@ -77,28 +73,27 @@ export async function getScoreAveragesForEvents(): Promise<
     const yearResult = await getLeagueYear();
     if (!yearResult.success) throw new Error("No year found in site settings!");
     const targetYear = yearResult.data;
-    const startDate = `${targetYear}-01-01`;
-    const endDate = `${targetYear + 1}-01-01`;
+    const { start, end } = yearRangeUTC(targetYear);
 
     const data = await prisma.$queryRaw<EventWithScoreAverage[]>`
       SELECT
         e.id,
         e.location,
-        e.date,
+        e."startsAt",
         e."leagueWeek",
         AVG(s.score)::float AS "avgScore"
       FROM "Event" e
       LEFT JOIN "Score" s
         ON s."eventId" = e.id
-      WHERE e."date" >= ${startDate}::date
-        AND e."date" < ${endDate}::date
-      GROUP BY e.id, e.location, e."leagueWeek"
-      ORDER BY e."date";
+      WHERE e."startsAt" >= ${start}
+        AND e."startsAt" < ${end}
+      GROUP BY e.id, e.location, e."startsAt", e."leagueWeek"
+      ORDER BY e."startsAt";
     `;
 
     if (!data) throw new Error("No Event averages found!");
     data.forEach((event) => {
-      if (event.avgScore === null && event.date < new Date()) {
+      if (event.avgScore === null && event.startsAt < startOfTodayUTC()) {
         event.avgScore = "dnp";
       }
     });
@@ -231,11 +226,10 @@ export async function getContestWinnersPublic(): Promise<
     if (!yearResult.success)
       throw new Error("No league year in site settings!");
     const targetYear = yearResult.data;
-    const start = new Date(Date.UTC(targetYear, 0, 1));
-    const end = new Date(Date.UTC(targetYear + 1, 0, 1));
+    const { start, end } = yearRangeUTC(targetYear);
 
     const yearFilter = {
-      event: { date: { gte: start, lt: end } },
+      event: { startsAt: { gte: start, lt: end } },
     };
 
     const averages = await prisma.score.groupBy({
