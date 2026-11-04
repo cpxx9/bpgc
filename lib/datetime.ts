@@ -44,3 +44,6 @@ export const formatEventTime = (date: Date) =>
     minute: "2-digit",
     timeZone: APP_TZ,
   });
+
+export const startOfTodayUTC = () =>
+  DateTime.now().setZone(APP_TZ).startOf("day").toUTC().toJSDate();

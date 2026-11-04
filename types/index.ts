@@ -137,8 +137,9 @@ export type Event = {
   id: string;
   createdAt: Date;
   updatedAt: Date;
-  date: Date;
-  time: Date;
+  // date: Date;
+  // time: Date;
+  startsAt: Date;
   location: string;
   description: string;
   leagueWeek: number;
@@ -146,7 +147,7 @@ export type Event = {
   isChampionship: boolean;
 };
 
-export type FormEvent = Omit<Event, "date" | "time"> & {
+export type FormEvent = Omit<Event, "startsAt"> & {
   date: string;
   time: string;
 };
@@ -197,7 +198,8 @@ export type EventWithScoreAverage = {
   leagueWeek: number;
   location: string;
   avgScore: number | "dnp";
-  date: Date;
+  // date: Date;
+  startsAt: Date;
 };
 
 export type GolferWithScoreAverage = {

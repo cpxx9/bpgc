@@ -6,7 +6,7 @@ import { prisma } from "@/db/prisma";
 import { requireAdminAction } from "@/lib/auth-guard";
 import { PAGE_SIZE } from "@/lib/constants";
 import { computeTotal, formatError, isPhantomGolfer } from "@/lib/utils";
-import { createEventSchema } from "@/lib/validators";
+import { createEventSchema, updateEventSchema } from "@/lib/validators";
 import {
   ActionResult,
   Event,
@@ -25,17 +25,19 @@ import {
   getLeagueYear,
   getTwoManLeagueYear,
 } from "@/lib/actions/siteSettings.actions";
+import {
+  zonedToUTC,
+  monthIndex,
+  startOfTodayUTC,
+  yearRangeUTC,
+} from "@/lib/datetime";
 
 const EVENT_FILTERS: FilterResolvers<Prisma.EventWhereInput> = {
   year: (v) => {
     const y = Number(v);
     if (!Number.isInteger(y)) return null;
-    return {
-      date: {
-        gte: new Date(Date.UTC(y, 0, 1)),
-        lt: new Date(Date.UTC(y + 1, 0, 1)),
-      },
-    };
+    const { start, end } = yearRangeUTC(y);
+    return { startsAt: { gte: start, lt: end } };
   },
   twoman: (v) =>
     v === "true"
@@ -53,16 +55,18 @@ const EVENT_FILTERS: FilterResolvers<Prisma.EventWhereInput> = {
 
 export async function createEvent(prevState: unknown, formData: FormData) {
   try {
-    let timeString = String(formData.get("time"));
-    timeString = String(`2000-01-01T${timeString}:00-05:00`);
+    // let timeString = String(formData.get("time"));
+    // timeString = String(`2000-01-01T${timeString}:00-05:00`);
     const isTwoManMatch = formData.get("isTwoManMatch");
     const isChampionship = formData.get("isChampionship");
 
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
-    const event = createEventSchema.parse({
-      date: new Date(String(formData.get("date"))),
-      time: new Date(timeString),
+    const parsed = createEventSchema.parse({
+      // date: new Date(String(formData.get("date"))),
+      // time: new Date(timeString),
+      date: formData.get("date"),
+      time: formData.get("time"),
       location: formData.get("location"),
       description: formData.get("description"),
       leagueWeek: Number(formData.get("leagueWeek")),
@@ -70,8 +74,14 @@ export async function createEvent(prevState: unknown, formData: FormData) {
       isChampionship: isChampionship ? true : false,
     });
 
+    const { date, time, ...rest } = parsed;
+    const startsAt = zonedToUTC(date, time);
+    if (startsAt.getTime() < Date.now() - 24 * 60 * 60 * 1000) {
+      throw new Error("Date cannot be in the past.");
+    }
+
     await prisma.event.create({
-      data: event,
+      data: { ...rest, startsAt },
     });
 
     revalidatePath("/admin/events");
@@ -120,9 +130,7 @@ export async function getNextEvent() {
   try {
     const nextEvent = await prisma.event.findFirst({
       where: {
-        date: {
-          gte: new Date(),
-        },
+        startsAt: { gte: new Date() },
       },
       orderBy: {
         date: "asc",
@@ -146,7 +154,7 @@ export async function getPreviousEvent(): Promise<
   try {
     const previousEvent = await prisma.event.findFirstOrThrow({
       where: {
-        date: {
+        startsAt: {
           lte: new Date(),
         },
       },
@@ -166,7 +174,7 @@ export async function getPreviousEvent(): Promise<
         },
       },
       orderBy: {
-        date: "desc",
+        startsAt: "desc",
       },
     });
 
@@ -215,16 +223,15 @@ export async function getEventSchedule() {
     const result = await getLeagueYear();
     if (!result.success) throw new Error("Could not get league year");
     const leagueYear = result.data;
-    const start = new Date(Date.UTC(leagueYear, 0, 1));
-    const end = new Date(Date.UTC(leagueYear + 1, 0, 1));
+    const { start, end } = yearRangeUTC(leagueYear);
 
     const events = await prisma.event.findMany({
-      where: { date: { gte: start, lt: end } },
-      orderBy: [{ date: "asc" }, { time: "asc" }],
+      where: { startsAt: { gte: start, lt: end } },
+      orderBy: { startsAt: "asc" },
     });
 
     const month = (m: number) =>
-      events.filter((e) => e.date.getUTCMonth() === m);
+      events.filter((e) => monthIndex(e.startsAt) === m);
 
     return {
       success: true,
@@ -253,19 +260,19 @@ export async function getWeeklyMatchesPublic(): Promise<
     const yearResult = await getTwoManLeagueYear();
     if (!yearResult.success) throw new Error("No year found in site settings!");
     const targetYear = yearResult.data;
-    const start = new Date(Date.UTC(targetYear, 0, 1));
-    const end = new Date(Date.UTC(targetYear + 1, 0, 1));
+    const { start, end } = yearRangeUTC(targetYear);
+    const todayStart = startOfTodayUTC();
 
     const events = await prisma.event.findMany({
       where: {
         isTwoManMatch: true,
         isChampionship: false,
-        date: { gte: start, lt: end },
+        startsAt: { gte: start, lt: end },
       },
       orderBy: { leagueWeek: "asc" },
       select: {
         id: true,
-        date: true,
+        startsAt: true,
         leagueWeek: true,
         match: {
           select: {
@@ -284,7 +291,7 @@ export async function getWeeklyMatchesPublic(): Promise<
 
     const data = events.map((event, index) => ({
       week: index + 1,
-      completed: event.date < new Date(),
+      completed: event.startsAt < todayStart,
       matchups: event.match
         .map((m) => {
           const nums = m.teams
@@ -312,20 +319,19 @@ export async function getTwoManTeamsStandingsPublic(): Promise<
     const yearResult = await getTwoManLeagueYear();
     if (!yearResult.success) throw new Error("No year found in site settings!");
     const targetYear = yearResult.data;
-    const start = new Date(Date.UTC(targetYear, 0, 1));
-    const end = new Date(Date.UTC(targetYear + 1, 0, 1));
-    const now = new Date();
+    const { start, end } = yearRangeUTC(targetYear);
+    const todayStart = startOfTodayUTC();
 
     const events = await prisma.event.findMany({
       where: {
         isTwoManMatch: true,
         isChampionship: false,
-        date: { gte: start, lt: end },
+        startsAt: { gte: start, lt: end },
       },
       orderBy: { leagueWeek: "asc" },
       select: {
         id: true,
-        date: true,
+        startsAt: true,
         match: {
           select: {
             teams: { select: { twoManTeamId: true, score: true } },
@@ -374,7 +380,7 @@ export async function getTwoManTeamsStandingsPublic(): Promise<
           const raw = scoreLookup.get(`${e.id}::${team.id}`) ?? 0;
 
           if (raw > 0) return { week, score: raw };
-          if (e.date < now) return { week, score: "DNP" as const };
+          if (e.startsAt < todayStart) return { week, score: "DNP" as const };
           return { week, score: null };
         });
 
@@ -409,17 +415,10 @@ export async function updateEvent(event: UpdateEvent) {
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
+    const { id, date, time, ...rest } = updateEventSchema.parse(event);
     await prisma.event.update({
-      where: { id: event.id },
-      data: {
-        date: new Date(event.date),
-        time: new Date(timeString),
-        location: event.location,
-        description: event.description,
-        leagueWeek: event.leagueWeek,
-        isTwoManMatch: event.isTwoManMatch,
-        isChampionship: event.isChampionship,
-      },
+      where: { id },
+      data: { ...rest, startsAt: zonedToUTC(date, time) },
     });
 
     revalidatePath("/admin/events");
