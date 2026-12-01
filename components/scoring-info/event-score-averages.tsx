@@ -26,7 +26,7 @@ const EventScoreAverages = async () => {
                 className="flex justify-between text-white font-semibold text-lg"
               >
                 <p>{`Week #${event.leagueWeek} - ${event.location}:`}</p>
-                {event.date > new Date() ? (
+                {event.startsAt > new Date() || event.avgScore === null ? (
                   <p>--</p>
                 ) : (
                   <p className="ml-3">
