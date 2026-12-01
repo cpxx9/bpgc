@@ -130,7 +130,7 @@ export async function getNextEvent() {
   try {
     const nextEvent = await prisma.event.findFirst({
       where: {
-        startsAt: { gte: new Date() },
+        startsAt: { gte: startOfTodayUTC() },
       },
       orderBy: {
         startsAt: "asc",
