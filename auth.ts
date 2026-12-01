@@ -1,4 +1,4 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/db/prisma";
@@ -90,6 +90,18 @@ export const config = {
       }
 
       return token;
+    },
+  },
+  logger: {
+    error(error: Error) {
+      if (
+        error instanceof CredentialsSignin ||
+        (error as { type?: string }).type === "CredentialsSignin"
+      ) {
+        console.warn("[auth] failed sign-in");
+        return;
+      }
+      console.error(error);
     },
   },
 };
