@@ -1,4 +1,6 @@
 import Logo from "@/components/shared/logo";
+import { getLeagueYear } from "@/lib/actions/siteSettings.actions";
+import { DEFAULT_LEAGUE_YEAR } from "@/lib/constants";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -6,8 +8,12 @@ export const metadata: Metadata = {
   description: "Check out the history of our club and meet the board memebers!",
 };
 
-const AboutPage = () => {
-  const currentYear = new Date().getFullYear();
+const AboutPage = async () => {
+  const yearResult = await getLeagueYear();
+  const currentYear = yearResult.success
+    ? yearResult.data
+    : DEFAULT_LEAGUE_YEAR;
+
   return (
     <>
       <section className="bg-blue-300 flex-col flex-center p-6 font-semibold text-white dark:text-gray-900 md:flex-row">
