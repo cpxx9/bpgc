@@ -10,6 +10,7 @@ import { useFormStatus } from "react-dom";
 import { signInWithCredentials } from "@/lib/actions/user.actions";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { safeCallbackUrl } from "@/lib/safe-redirect";
 
 const CredentialsSignInForm = () => {
   const [data, action] = useActionState(signInWithCredentials, {
@@ -21,7 +22,7 @@ const CredentialsSignInForm = () => {
   const router = useRouter();
 
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/";
+  const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"));
 
   useEffect(() => {
     if (data.success) {
@@ -45,7 +46,6 @@ const CredentialsSignInForm = () => {
 
   return (
     <form action={action}>
-      <input type="hidden" name="callbackUrl" value={callbackUrl} />
       <div className="space-y-6">
         <div>
           <Label htmlFor="email">Email</Label>

@@ -13,13 +13,14 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import Logo from "@/components/shared/logo";
 import { Button } from "@/components/ui/button";
+import { safeCallbackUrl } from "@/lib/safe-redirect";
 
 export const metadata: Metadata = {
   title: "Sign in",
 };
 
 interface PropTypes {
-  searchParams: Promise<{ callbackUrl: string }>;
+  searchParams: Promise<{ callbackUrl?: string | string[] }>;
 }
 
 const SignInPage = async ({ searchParams }: PropTypes) => {
@@ -28,7 +29,7 @@ const SignInPage = async ({ searchParams }: PropTypes) => {
   const session = await auth();
 
   if (session) {
-    return redirect(callbackUrl || "/");
+    return redirect(safeCallbackUrl(callbackUrl));
   }
   return (
     <div className="w-full max-w-md mx-auto">
