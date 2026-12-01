@@ -18,6 +18,9 @@ import { PAGE_SIZE } from "@/lib/constants";
 import { requireAdminAction } from "@/lib/auth-guard";
 import { Prisma } from "@prisma/client";
 import { buildFilterWhere, paginate } from "@/lib/paginate";
+import { isLoginBlocked } from "@/lib/rate-limit-login";
+import { getClientIp } from "@/lib/rate-limit";
+import { headers } from "next/headers";
 
 const USER_FILTERS: FilterResolvers<Prisma.UserWhereInput> = {
   role: (v) => (v === "admin" || v === "user" ? { role: v } : null),
@@ -32,6 +35,13 @@ export async function signInWithCredentials(
       email: formData.get("email"),
       password: formData.get("password"),
     });
+
+    if (await isLoginBlocked(getClientIp(await headers()), user.email)) {
+      return {
+        success: false,
+        message: "Too many sign-in attempts. Try again in 15 minutes.",
+      };
+    }
 
     await signIn("credentials", { ...user, redirect: false });
     return { success: true, message: "Sign in success." };
@@ -96,7 +106,7 @@ export async function getUserById(userId: string | undefined) {
   if (!userId) throw new Error("No id passed");
   const user = await prisma.user.findFirst({
     where: { id: userId },
-    select: {id: true, name: true, email: true, role: true}
+    select: { id: true, name: true, email: true, role: true },
   });
   if (!user) throw new Error("User not found");
   return user;
@@ -113,8 +123,8 @@ export async function getAllUsers({
   query?: string;
   filters?: UserSearchParams;
 }) {
-    const admin = await requireAdminAction();
-    if (!admin) throw new Error("You are not authorized!");
+  const admin = await requireAdminAction();
+  if (!admin) throw new Error("You are not authorized!");
   return paginate<SafeUser, Prisma.UserWhereInput>({
     page,
     limit,
@@ -124,7 +134,14 @@ export async function getAllUsers({
     findMany: ({ where, take, skip }) =>
       prisma.user.findMany({
         where,
-    select: {id: true, name: true, email: true, role: true, createdAt: true, updatedAt: true},
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          createdAt: true,
+          updatedAt: true,
+        },
         take,
         skip,
         orderBy: { createdAt: "desc" },
