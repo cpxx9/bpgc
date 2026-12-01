@@ -1,22 +1,25 @@
 import { TableRow, TableCell } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { Event } from "@/types";
+import { APP_TZ } from "@/lib/constants";
+import { formatEventTime, startOfTodayUTC } from "@/lib/datetime";
 
 interface PropTypes {
   events: Event[];
 }
 
 const EventScheduleMonths = ({ events }: PropTypes) => {
+  const todayStart = startOfTodayUTC();
   return (
     <>
       {events.map((event) => {
-        const month = event.date.toLocaleDateString("en-US", {
+        const month = event.startsAt.toLocaleDateString("en-US", {
           month: "long",
-          timeZone: "UTC",
+          timeZone: APP_TZ,
         });
-        const day = event.date.toLocaleDateString("en-US", {
+        const day = event.startsAt.toLocaleDateString("en-US", {
           day: "2-digit",
-          timeZone: "UTC",
+          timeZone: APP_TZ,
         });
         return (
           <TableRow
@@ -24,7 +27,7 @@ const EventScheduleMonths = ({ events }: PropTypes) => {
               "border-none text-white",
               `${!event.isTwoManMatch && !event.isChampionship ? "text-blue-600" : ""}`,
               `${event.isChampionship && !event.isTwoManMatch ? "text-orange-500" : ""}`,
-              `${event.date < new Date() ? "text-gray-400" : ""}`,
+              `${event.startsAt < todayStart ? "text-gray-400" : ""}`,
             )}
             key={event.id}
           >
@@ -33,7 +36,7 @@ const EventScheduleMonths = ({ events }: PropTypes) => {
               {`${event.isTwoManMatch && event.isChampionship ? "*" : ""}`}
             </TableCell>
             <TableCell className="text-[1.1em] md:font-semibold py-0 px-0 md:px-5 md:text-lg">
-              {event.time.toLocaleTimeString("en-US", { timeZone: "EST" })}
+              {formatEventTime(event.startsAt)}
             </TableCell>
             <TableCell className="text-[1.1em] md:font-semibold py-0 px-0 md:px-5 md:text-lg">
               {event.location}

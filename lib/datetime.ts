@@ -10,7 +10,7 @@ export function zonedToUTC(date: string, time: string): Date {
 export function dateTimeFormParts(date: Date) {
   const dateTime = DateTime.fromJSDate(date, { zone: APP_TZ });
   return {
-    date: dateTime.toFormat("yyy-MM-dd"),
+    date: dateTime.toFormat("yyyy-MM-dd"),
     time: dateTime.toFormat("HH:mm"),
   };
 }
