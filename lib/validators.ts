@@ -72,10 +72,6 @@ export const createMatchSchema = z.object({
 });
 
 export const createEventSchema = z.object({
-  // date: z
-  //   .date()
-  //   .min(getYesterday(), { message: "Date cannot be in the past." }),
-  // time: z.date(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date is required."),
   time: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, "Time is required."),
   location: z.string().min(1, `Location${isRequiredError}`).trim(),
