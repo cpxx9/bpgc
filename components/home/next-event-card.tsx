@@ -1,5 +1,5 @@
 import { getNextEvent } from "@/lib/actions/event.actions";
-import { convertToFormDate, convertToFormTime } from "@/lib/utils";
+import { formatEventDate, formatEventTime } from "@/lib/datetime";
 
 const NextEventCard = async () => {
   // Uncomment for delay to test suspense layout
@@ -18,7 +18,7 @@ const NextEventCard = async () => {
       </>
     );
   } else {
-    const checkIn = new Date(event.time);
+    const checkIn = new Date(event.startsAt.getTime() - 30 * 60 * 1000);
     checkIn.setMinutes(checkIn.getMinutes() - 30);
     return (
       <>
@@ -26,16 +26,16 @@ const NextEventCard = async () => {
           {event.description.toUpperCase()}
         </h3>
         <h4 className="text-2xl font-extrabold text-[rgb(247,154,14)]">
-          DATE: {convertToFormDate(event.date)}
+          DATE: {formatEventDate(event.startsAt)}
         </h4>
         <h4 className="text-2xl font-extrabold text-[rgb(247,154,14)]">
           COURSE: {event.location.toUpperCase()}
         </h4>
         <h4 className="text-2xl font-extrabold text-[rgb(247,154,14)]">
-          CHECK-IN: {convertToFormTime(checkIn)}
+          CHECK-IN: {formatEventTime(checkIn)}
         </h4>
         <h4 className="text-2xl font-extrabold text-[rgb(247,154,14)]">
-          1ST TEE TIME: {convertToFormTime(event.time)}
+          1ST TEE TIME: {formatEventTime(event.startsAt)}
         </h4>
         <h4 className="text-xl font-extrabold text-blue-300 underline hover:text-blue-300/75">
           <a target="_blank" href="https://www.nbcconnecticut.com/weather/">
