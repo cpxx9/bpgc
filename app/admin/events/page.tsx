@@ -17,8 +17,9 @@ import {
 } from "@/components/ui/table";
 import CreateEventForm from "@/components/admin/create-event-form";
 import ResultsSummary from "@/components/admin/results-summary";
-import { resolvePageSize } from "@/lib/constants";
+import { APP_TZ, resolvePageSize } from "@/lib/constants";
 import { AdminSearchParams, EventSearchParams } from "@/types";
+import { formatEventTime } from "@/lib/datetime";
 
 export const metadata: Metadata = {
   title: "Admin Events",
@@ -73,11 +74,11 @@ const AdminEventsPage = async ({ searchParams }: PropTypes) => {
               <TableRow key={event.id}>
                 <TableCell>{shortenUuid(event.id)}</TableCell>
                 <TableCell>
-                  {event.date.toLocaleDateString("en-US", { timeZone: "UTC" })}
+                  {event.startsAt.toLocaleDateString("en-US", {
+                    timeZone: APP_TZ,
+                  })}
                 </TableCell>
-                <TableCell>
-                  {event.time.toLocaleTimeString("en-US", { timeZone: "EST" })}
-                </TableCell>
+                <TableCell>{formatEventTime(event.startsAt)}</TableCell>
                 <TableCell>{event.location}</TableCell>
                 <TableCell>{event.description}</TableCell>
                 <TableCell>{event.leagueWeek}</TableCell>
