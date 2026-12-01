@@ -4,18 +4,7 @@ Admin
 -- still properly display stats for old seasons with disbanded teams
 - figure out club championship scores
 -- how to do net and gross
+- Update all button on matchups
 
 Main Site
 - Club championship page logic
-
-
-
-
-Update all button on matchups
-
-Change the home screen cards
-- Make BPGC news editable
-
-Date for next outing is wrong, Showing Oct 30 when it is set for Oct 31
-
-Fix year set up for public site. Admin can change year
