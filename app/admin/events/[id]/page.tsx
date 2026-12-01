@@ -14,6 +14,7 @@ import { getEventById } from "@/lib/actions/event.actions";
 import { getAllGolfersWithEventScoreList } from "@/lib/actions/golfer.actions";
 import { getAllTwoManTeamsList } from "@/lib/actions/two-man-team.actions";
 import { requireAdmin } from "@/lib/auth-guard";
+import { formatEventDate, formatEventTime } from "@/lib/datetime";
 import { convertToFormDate, convertToFormTime } from "@/lib/utils";
 import { ChevronsUpDown } from "lucide-react";
 import Link from "next/link";
@@ -48,8 +49,8 @@ const EventInfo = async ({ params }: PropTypes) => {
             <CardTitle>{event.location}</CardTitle>
           </CardHeader>
           <CardContent>
-            <p>Date: {convertToFormDate(event.date)}</p>
-            <p>Time: {convertToFormTime(event.time)}</p>
+            <p>Date: {formatEventDate(event.startsAt)}</p>
+            <p>Time: {formatEventTime(event.startsAt)}</p>
             <p>Week: {event.leagueWeek}</p>
             {event.isTwoManMatch ? (
               <Badge variant="default">Two Man Match</Badge>
