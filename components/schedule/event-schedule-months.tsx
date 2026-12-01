@@ -26,7 +26,7 @@ const EventScheduleMonths = ({ events }: PropTypes) => {
             className={cn(
               "border-none text-white",
               `${!event.isTwoManMatch && !event.isChampionship ? "text-blue-300/75" : ""}`,
-              `${event.isChampionship && !event.isTwoManMatch ? "text-orange-500" : ""}`,
+              `${event.isChampionship && !event.isTwoManMatch ? "text-orange-400/80" : ""}`,
               `${event.startsAt < todayStart ? "text-gray-400" : ""}`,
             )}
             key={event.id}

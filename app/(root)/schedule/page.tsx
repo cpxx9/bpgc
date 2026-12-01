@@ -26,10 +26,10 @@ const SchedulePage = () => {
           <li className="text-white">
             <i>* Two Man Playoff Rounds</i>
           </li>
-          <li className="text-blue-600">
+          <li className="text-blue-300/75">
             <i>- Special Event!</i>
           </li>
-          <li className="text-orange-500">
+          <li className="text-orange-400/80">
             <i>- Club Championship</i>
           </li>
         </ul>
