@@ -53,13 +53,6 @@ export const config = {
   ],
   callbacks: {
     ...authConfig.callbacks,
-    async session({ session, token }: any) {
-      session.user.id = token.sub;
-      session.user.role = token.role;
-      session.user.name = token.name;
-
-      return session;
-    },
     async jwt({ token, user, trigger, session }: any) {
       if (user) {
         token.id = user.id;
