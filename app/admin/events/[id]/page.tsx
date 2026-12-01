@@ -15,7 +15,6 @@ import { getAllGolfersWithEventScoreList } from "@/lib/actions/golfer.actions";
 import { getAllTwoManTeamsList } from "@/lib/actions/two-man-team.actions";
 import { requireAdmin } from "@/lib/auth-guard";
 import { formatEventDate, formatEventTime } from "@/lib/datetime";
-import { convertToFormDate, convertToFormTime } from "@/lib/utils";
 import { ChevronsUpDown } from "lucide-react";
 import Link from "next/link";
 

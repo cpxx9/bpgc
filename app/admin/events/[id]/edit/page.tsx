@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth-guard";
 import { getEventById } from "@/lib/actions/event.actions";
 import { convertToFormDate, convertToFormTime } from "@/lib/utils";
 import { FormEvent } from "@/types";
+import { dateTimeFormParts } from "@/lib/datetime";
 
 export const metadata: Metadata = {
   title: "Update Event",
@@ -23,13 +24,9 @@ const AdminEventUpdatePage = async ({ params }: PropTypes) => {
     return <></>;
   }
 
-  const resultEvent = result.data;
+  const { startsAt, ...rest } = result.data;
 
-  const event: FormEvent = {
-    ...resultEvent,
-    date: convertToFormDate(resultEvent.date),
-    time: convertToFormTime(resultEvent.time),
-  };
+  const event: FormEvent = { ...rest, ...dateTimeFormParts(startsAt) };
 
   if (!event) notFound();
 
