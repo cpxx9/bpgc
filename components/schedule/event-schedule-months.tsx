@@ -25,7 +25,7 @@ const EventScheduleMonths = ({ events }: PropTypes) => {
           <TableRow
             className={cn(
               "border-none text-white",
-              `${!event.isTwoManMatch && !event.isChampionship ? "text-blue-600" : ""}`,
+              `${!event.isTwoManMatch && !event.isChampionship ? "text-blue-300/75" : ""}`,
               `${event.isChampionship && !event.isTwoManMatch ? "text-orange-500" : ""}`,
               `${event.startsAt < todayStart ? "text-gray-400" : ""}`,
             )}
