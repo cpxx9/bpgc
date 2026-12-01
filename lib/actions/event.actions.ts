@@ -212,7 +212,7 @@ export async function getAllEvents({
         where,
         take,
         skip,
-        orderBy: { leagueWeek: "asc" },
+        orderBy: [{ leagueWeek: "asc" }, { startsAt: "desc" }],
       }),
     count: ({ where }) => prisma.event.count({ where }),
   });
