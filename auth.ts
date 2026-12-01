@@ -3,9 +3,15 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/db/prisma";
 import { compare } from "bcrypt-ts-edge";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { authConfig } from "@/auth.config";
 import { signInFormSchema } from "@/lib/validators";
+import { getClientIp } from "@/lib/rate-limit";
+import {
+  clearLoginFailures,
+  isLoginBlocked,
+  recordLoginFailure,
+} from "@/lib/rate-limit-login";
 
 const DUMMY_HASH =
   "$2a$10$L7E5A7tsdrdvZXKnU02S7u/yi8cSf3R2PQLyyeNGdqrM0wRHOaafu";
@@ -30,17 +36,25 @@ export const config = {
         const parsed = signInFormSchema.safeParse(credentials);
         if (!parsed.success) return null;
 
-        // TODO: rate-limit
+        const email = parsed.data.email.toLowerCase();
+        const ip = getClientIp(await headers());
+
+        if (await isLoginBlocked(ip, email)) return null;
 
         const user = await prisma.user.findFirst({
-          where: { email: { equals: parsed.data.email, mode: "insensitive" } },
+          where: { email: { equals: email, mode: "insensitive" } },
         });
 
         const ok = await compare(
           parsed.data.password,
           user?.password ?? DUMMY_HASH,
         );
-        if (!user || !user.password || !ok) return null;
+        if (!user || !user.password || !ok) {
+          await recordLoginFailure(ip, email);
+          return null;
+        }
+
+        await clearLoginFailures(email);
 
         return {
           id: user.id,
