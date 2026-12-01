@@ -145,6 +145,16 @@ model MailAttempt {
   @@index([createdAt])
 }
 
+model LoginAttempt {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamp(6)
+  ipHash    String
+  emailHash String
+
+  @@index([ipHash, createdAt])
+  @@index([emailHash, createdAt])
+}
+
 model SiteSettings {
   id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   bpgcNews             String   @default("ANY IMPORTANT NEWS OR UPDATES WILL BE POSTED HERE")
