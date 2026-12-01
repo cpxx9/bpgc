@@ -6,6 +6,8 @@ import { Suspense } from "react";
 import BackgroundImage from "@/components/shared/background-image";
 import { Metadata } from "next";
 
+export const revalidate = 900;
+
 export const metadata: Metadata = {
   title: "Weekly Scores",
   description: "Check out the scores from the previous event!",

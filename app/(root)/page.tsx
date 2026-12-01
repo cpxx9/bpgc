@@ -10,6 +10,8 @@ import EventRegistrationForm from "@/components/home/event-registration-form";
 import BpgcNews from "@/components/home/bpgc-news";
 import BpgcNewsSkeleton from "@/components/skeletons/bpgc-news-skeleton";
 
+export const revalidate = 900;
+
 export const metadata: Metadata = {
   description:
     "Check out the details for the upcoming event, or checkout some of our latest news. Register now!",

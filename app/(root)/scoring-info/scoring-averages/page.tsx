@@ -6,6 +6,8 @@ import BackgroundImage from "@/components/shared/background-image";
 import { Metadata } from "next";
 import IndivScreAveragesSkeleton from "@/components/skeletons/indiv-score-averages-skeleton";
 
+export const revalidate = 900;
+
 export const metadata: Metadata = {
   title: "Scoring Averages",
   description:

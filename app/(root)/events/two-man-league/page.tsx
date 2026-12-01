@@ -6,6 +6,8 @@ import WeeklyScoresIndivAveragesSkeleton from "@/components/skeletons/weekly-sco
 import { Metadata } from "next";
 import { Suspense } from "react";
 
+export const revalidate = 900;
+
 export const metadata: Metadata = {
   title: "Two Man League",
   description: "Check out the matchups and standings for our Two Man League!",

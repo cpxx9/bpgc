@@ -4,6 +4,8 @@ import EventScheduleSkeleton from "@/components/skeletons/event-schedule-skeleto
 import { Metadata } from "next";
 import { Suspense } from "react";
 
+export const revalidate = 900;
+
 export const metadata: Metadata = {
   title: "Schedule",
   description: `View the schedule for the ${new Date().getFullYear()} BPGC season. `,
