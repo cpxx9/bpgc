@@ -7,7 +7,11 @@ import { deleteTwoManTeam } from "@/lib/actions/two-man-team.actions";
 import { requireAdminAction } from "@/lib/auth-guard";
 import { PAGE_SIZE } from "@/lib/constants";
 import { formatError } from "@/lib/utils";
-import { createGolferSchema } from "@/lib/validators";
+import {
+  createGolferSchema,
+  idSchema,
+  updateGolferSchema,
+} from "@/lib/validators";
 import {
   ActionResult,
   FilterResolvers,
@@ -260,10 +264,11 @@ export async function getAllGolfers({
   });
 }
 
-export async function updateGolfer(golfer: UpdateGolfer) {
+export async function updateGolfer(input: UpdateGolfer) {
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
+    const golfer = updateGolferSchema.parse(input);
     await prisma.golfer.update({
       where: { id: golfer.id },
       data: {
@@ -289,13 +294,11 @@ export async function updateGolfer(golfer: UpdateGolfer) {
   }
 }
 
-/*
-Delete two man team when golfer is deleted
-*/
-export async function deleteGolfer(id: string) {
+export async function deleteGolfer(rawId: string) {
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
+    const id = idSchema.parse(rawId);
     // new changes, different delete logic
     // await prisma.$transaction(async (tx) => {
     //   const twoManTeamToDelete = await tx.twoManTeam.findFirst({

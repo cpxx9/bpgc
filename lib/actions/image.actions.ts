@@ -3,6 +3,7 @@
 import { revalidatePublic } from "@/lib/revalidate-public";
 
 import { prisma } from "@/db/prisma";
+import { idSchema, updateImageSchema } from "@/lib/validators";
 import { requireAdminAction } from "@/lib/auth-guard";
 import { PAGE_SIZE } from "@/lib/constants";
 import { formatError } from "@/lib/utils";
@@ -335,11 +336,12 @@ export async function getImageCount() {
 }
 
 export async function updateImage(
-  image: UpdateImage,
+  input: UpdateImage,
 ): Promise<ActionResultMessage> {
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
+    const image = updateImageSchema.parse(input);
     await prisma.images.update({
       where: { id: image.id },
       data: {
@@ -372,18 +374,20 @@ export async function updateImage(
   }
 }
 
-export async function deleteImage(
-  id: string,
-  key: string,
-): Promise<ActionResultMessage> {
+export async function deleteImage(rawId: string): Promise<ActionResultMessage> {
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
+    const id = idSchema.parse(rawId);
 
-    await prisma.$transaction(async (tx) => {
-      utapi.deleteFiles(key);
-      await prisma.images.delete({ where: { id } });
+    const image = await prisma.images.findUnique({
+      where: { id },
+      select: { key: true },
     });
+    if (!image) throw new Error("Image not found!");
+
+    await utapi.deleteFiles(image.key);
+    await prisma.images.delete({ where: { id } });
 
     revalidatePath("/admin/gallery");
     revalidatePublic("images");

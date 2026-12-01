@@ -100,11 +100,7 @@ const AdminGalleryPage = async ({ searchParams }: PropTypes) => {
                   <Button className="mr-1" asChild variant="outline" size="sm">
                     <Link href={`/admin/gallery/${image.id}`}>Edit</Link>
                   </Button>
-                  <DeleteDialog
-                    id={image.id}
-                    action={deleteImage}
-                    options={[image.key]}
-                  />
+                  <DeleteDialog id={image.id} action={deleteImage} />
                 </TableCell>
               </TableRow>
             ))}

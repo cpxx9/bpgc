@@ -6,7 +6,11 @@ import { prisma } from "@/db/prisma";
 import { requireAdminAction } from "@/lib/auth-guard";
 import { PAGE_SIZE } from "@/lib/constants";
 import { formatError } from "@/lib/utils";
-import { createTwoManTeamSchema } from "@/lib/validators";
+import {
+  createTwoManTeamSchema,
+  idSchema,
+  updateTwoManTeamSchema,
+} from "@/lib/validators";
 import {
   ActionResult,
   FilterResolvers,
@@ -31,10 +35,11 @@ const TEAM_FILTERS: FilterResolvers<Prisma.TwoManTeamWhereInput> = {
         : null,
 };
 
-export async function createTwoManTeam(golfers: TwoManTeam) {
+export async function createTwoManTeam(input: TwoManTeam) {
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
+    const golfers = createTwoManTeamSchema.parse(input);
     if (golfers.golferOneID === golfers.golferTwoID)
       throw new Error("Teammates cannot be the same golfer!");
 
@@ -233,10 +238,11 @@ export async function getTwoManTeamsPublic(): Promise<
   }
 }
 
-export async function updateTwoManTeam(data: UpdateTwoManTeam) {
+export async function updateTwoManTeam(input: UpdateTwoManTeam) {
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
+    const data = updateTwoManTeamSchema.parse(input);
 
     await prisma.twoManTeam.update({
       where: {
@@ -265,13 +271,13 @@ export async function updateTwoManTeam(data: UpdateTwoManTeam) {
   }
 }
 
-export async function reinstateTwoManTeam(id: string) {
+export async function reinstateTwoManTeam(rawId: string) {
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
+    const id = idSchema.parse(rawId);
 
     return await prisma.$transaction(async (tx) => {
-      // 1. Load the team and its memberships
       const team = await tx.twoManTeam.findUnique({
         where: { id },
         include: {
@@ -292,7 +298,6 @@ export async function reinstateTwoManTeam(id: string) {
 
       const golferIds = team.memberships.map((m) => m.golferId);
 
-      // 2. Check that none of these golfers currently belong to another active team
       const conflicts = await tx.teamMembership.findMany({
         where: {
           golferId: { in: golferIds },
@@ -316,13 +321,11 @@ export async function reinstateTwoManTeam(id: string) {
         throw new Error(`Cannot reinstate team: ${details}.`);
       }
 
-      // 3. Reopen this team's memberships
       await tx.teamMembership.updateMany({
         where: { twoManTeamId: id },
         data: { endDate: null },
       });
 
-      // 4. Mark the team active
       await tx.twoManTeam.update({
         where: { id },
         data: { active: true, number: 1 },
@@ -341,10 +344,11 @@ export async function reinstateTwoManTeam(id: string) {
   }
 }
 
-export async function disbandTwoManTeam(id: string) {
+export async function disbandTwoManTeam(rawId: string) {
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
+    const id = idSchema.parse(rawId);
 
     // new changes, fix disband logic with new membership model
     // await prisma.twoManTeam.update({
@@ -383,15 +387,11 @@ export async function disbandTwoManTeam(id: string) {
   }
 }
 
-/*
-  Make sure matches are handled when a team is deleted
-  Currently, if a team is deleted, all matches they are in are left with only 1 matchup, 
-  causing all kinds of issues
-*/
-export async function deleteTwoManTeam(id: string) {
+export async function deleteTwoManTeam(rawId: string) {
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
+    const id = idSchema.parse(rawId);
     await prisma.$transaction(async (tx) => {
       await tx.match.deleteMany({
         where: {

@@ -5,7 +5,7 @@ import { revalidatePublic } from "@/lib/revalidate-public";
 import { prisma } from "@/db/prisma";
 import { requireAdminAction } from "@/lib/auth-guard";
 import { convertFeetToFloat, formatError } from "@/lib/utils";
-import { createScoreSchema } from "@/lib/validators";
+import { createScoreSchema, updateScoreSchema } from "@/lib/validators";
 import {
   ActionResult,
   ContestWinnersPublic,
@@ -299,10 +299,11 @@ export async function getContestWinnersPublic(): Promise<
   }
 }
 
-export async function updateScore(score: UpdateScore) {
+export async function updateScore(input: UpdateScore) {
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
+    const score = updateScoreSchema.parse(input);
     await prisma.score.update({
       where: { id: score.id },
       data: {

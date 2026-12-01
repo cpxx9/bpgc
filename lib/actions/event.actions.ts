@@ -6,7 +6,7 @@ import { prisma } from "@/db/prisma";
 import { requireAdminAction } from "@/lib/auth-guard";
 import { PAGE_SIZE } from "@/lib/constants";
 import { computeTotal, formatError, isPhantomGolfer } from "@/lib/utils";
-import { createEventSchema, updateEventSchema } from "@/lib/validators";
+import { createEventSchema, idSchema, updateEventSchema } from "@/lib/validators";
 import {
   ActionResult,
   Event,
@@ -434,10 +434,11 @@ export async function updateEvent(event: UpdateEvent) {
   }
 }
 
-export async function deleteEvent(id: string) {
+export async function deleteEvent(rawId: string) {
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
+    const id = idSchema.parse(rawId);
     await prisma.event.delete({ where: { id } });
 
     revalidatePath("/admin/events");

@@ -32,4 +32,4 @@ export const resolvePageSize = (size?: string) => {
   return PAGE_SIZE_OPTIONS.includes(n) ? n : PAGE_SIZE;
 };
 
-export const USER_ROLES = ["admin", "user"];
+export const USER_ROLES = ["admin", "user"] as const;

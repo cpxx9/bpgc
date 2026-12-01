@@ -1,96 +1,232 @@
-import { formatNumberWithDecimal } from "@/lib/utils";
 import { z } from "zod";
 
-// const currency = z
-//   .string()
-//   .refine(
-//     (value) => /^\d+(\.\d{2})?$/.test(formatNumberWithDecimal(Number(value))),
-//     "Price must have exactly two decimal places"
-//   );
-const threeCharError = " must be at least 3 characters";
-const isRequiredError = " is required";
-const nameString = z.string().min(1, "Name cannot be empty").trim();
+const required = (label: string) => `${label} is required`;
 
-const getYesterday = () => {
-  let d = new Date(); // Gets the current date and time
-  d.setDate(d.getDate() - 1); // Subtracts one day
-  return d;
-};
+const uuid = (
+  message = "Something went wrong identifying this record. Refresh and try again.",
+) => z.string({ message }).trim().uuid(message);
+
+export const idSchema = uuid();
+
+const name = (label: string, min = 1, max = 50) =>
+  z
+    .string({ message: required(label) })
+    .trim()
+    .min(
+      min,
+      min === 1
+        ? required(label)
+        : `${label} must be at least ${min} characters`,
+    )
+    .max(max, `${label} must be ${max} characters or fewer`);
+
+const shortText = (label: string, max = 200) =>
+  z
+    .string({ message: required(label) })
+    .trim()
+    .min(1, required(label))
+    .max(max, `${label} must be ${max} characters or fewer`);
+
+const email = (label = "Email") =>
+  z
+    .string({ message: required(label) })
+    .trim()
+    .min(1, required(label))
+    .email("Enter a valid email address, like name@example.com");
+
+const year = (label: string) =>
+  z.coerce
+    .number({ message: `${label} must be a number, like 2027` })
+    .int(`${label} must be a whole year, like 2027`)
+    .min(2024, `${label} must be 2024 or later`)
+    .max(2100, `${label} must be 2100 or earlier`);
+
+const wholeNumber = (label: string, min: number, max: number) =>
+  z.coerce
+    .number({ message: `${label} must be a number` })
+    .int(`${label} must be a whole number`)
+    .min(
+      min,
+      min === 0
+        ? `${label} can't be negative`
+        : `${label} must be at least ${min}`,
+    )
+    .max(max, `${label} must be ${max} or less`);
+
+const flag = (label: string) =>
+  z.boolean({ message: `${label} must be checked or unchecked` });
+
+const date = z
+  .string({ message: required("Date") })
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date");
+
+const time = z
+  .string({ message: required("Time") })
+  .regex(/^\d{2}:\d{2}(:\d{2})?$/, "Pick a tee time");
 
 export const signInFormSchema = z.object({
-  email: z.string().email("Invalid email address").trim(),
-  password: z.string().min(1, `Password${isRequiredError}`).max(200),
+  email: email(),
+  password: z
+    .string({ message: required("Password") })
+    .min(1, required("Password"))
+    .max(200, "Password is too long"),
 });
 
 export const signUpFormSchema = z
   .object({
-    name: z.string().min(3, "Name must be at least 3 characters").trim(),
-    email: z.string().email("Invalid email address"),
+    name: name("Name", 3, 100),
+    email: email(),
     password: z
-      .string()
-      .min(8, "Password must be at least 8 characters.")
-      .max(72, "Password must be 72 characters or fewer."),
-    confirmPassword: z.string().min(1, "Please confirm the password."),
+      .string({ message: required("Password") })
+      .min(8, "Password must be at least 8 characters")
+      .max(72, "Password must be 72 characters or fewer"),
+    confirmPassword: z
+      .string({ message: "Please confirm the password" })
+      .min(1, "Please confirm the password"),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match.",
+    message: "Passwords do not match",
     path: ["confirmPassword"],
   });
 
 export const updateUserSchema = z.object({
-  id: z.string().min(1, `ID${isRequiredError}`).trim(),
-  role: z.string().min(1, `Role${isRequiredError}`).trim(),
-  name: z.string().min(3, `Name${threeCharError}`).trim(),
-  email: z.string().min(3, `Email${threeCharError}`).trim(),
+  id: uuid(),
+  role: z.enum(["admin", "user"], { message: "Choose a role: Admin or User" }),
+  name: name("Name", 3, 100),
+  email: email(),
 });
 
+const hci = z.coerce
+  .number({ message: "Handicap index must be a number, like 12.4" })
+  .min(-10, "Handicap index must be -10 or higher")
+  .max(54, "Handicap index must be 54 or lower");
+
 export const createGolferSchema = z.object({
-  firstName: nameString,
-  lastName: nameString,
-  hci: z.number({ message: "HCI must be a number!" }),
-  // new changes, remove twoManTeam
-  // twoManTeam: z.string().uuid("Must be a valid UUID!").trim().optional(),
-  active: z.boolean().optional(),
+  firstName: name("First name"),
+  lastName: name("Last name"),
+  hci,
+  active: flag("Active").optional(),
 });
 
 export const updateGolferSchema = z.object({
-  id: z.string().min(1, `ID${isRequiredError}`).trim(),
-  firstName: nameString,
-  lastName: nameString,
-  hci: z.coerce.number({ message: "HCI must be a number!" }),
-  active: z.boolean({ message: `Active status${isRequiredError}` }),
+  id: uuid(),
+  firstName: name("First name"),
+  lastName: name("Last name"),
+  hci,
+  active: flag("Active"),
 });
 
-export const createTwoManTeamSchema = z.object({
-  golferOneID: z.string().min(1, `ID${isRequiredError}`).uuid().trim(),
-  golferTwoID: z.string().min(1, `ID${isRequiredError}`).uuid().trim(),
+export const createTwoManTeamSchema = z
+  .object({
+    golferOneID: uuid("Choose the first golfer"),
+    golferTwoID: uuid("Choose the second golfer"),
+  })
+  .refine((d) => d.golferOneID !== d.golferTwoID, {
+    message: "A team needs two different golfers",
+    path: ["golferTwoID"],
+  });
+
+export const updateTwoManTeamSchema = z.object({
+  teamId: uuid(),
+  number: wholeNumber("Team number", 1, 999),
 });
 
-export const createMatchSchema = z.object({
-  eventID: z.string().min(1, `ID${isRequiredError}`).uuid().trim(),
-  twoManTeamOneID: z.string().min(1, `ID${isRequiredError}`).uuid().trim(),
-  twoManTeamTwoID: z.string().min(1, `ID${isRequiredError}`).uuid().trim(),
+const leagueWeek = wholeNumber("League week", 1, 60);
+
+const eventFields = {
+  date,
+  time,
+  location: shortText("Location"),
+  description: shortText("Description"),
+  leagueWeek,
+  isTwoManMatch: flag("Two-man match"),
+  isChampionship: flag("Club championship"),
+};
+
+export const createEventSchema = z.object(eventFields);
+
+export const updateEventSchema = z.object({ id: uuid(), ...eventFields });
+
+export const createMatchSchema = z
+  .object({
+    eventID: uuid("Choose an event"),
+    twoManTeamOneID: uuid("Choose the first team"),
+    twoManTeamTwoID: uuid("Choose the second team"),
+  })
+  .refine((d) => d.twoManTeamOneID !== d.twoManTeamTwoID, {
+    message: "A team can't play itself. Choose two different teams",
+    path: ["twoManTeamTwoID"],
+  });
+
+const optionalNumber = (label: string, max: number, maxMessage: string) =>
+  z.preprocess(
+    (v) => (v === "" || v === undefined || v === null ? null : Number(v)),
+    z
+      .number({ message: `${label} must be a number` })
+      .min(0, `${label} can't be negative`)
+      .max(max, maxMessage)
+      .nullable(),
+  );
+
+const scoreFields = {
+  score: wholeNumber("Score", 1, 200),
+  birdies: wholeNumber("Birdies", 0, 18),
+  snowmen: wholeNumber("Snowmen", 0, 18),
+  closestToPinFeet: optionalNumber("Feet", 999, "Feet must be 999 or less"),
+  closestToPinInches: optionalNumber(
+    "Inches",
+    11.99,
+    "Inches must be less than 12. Add a foot instead",
+  ),
+};
+
+export const createScoreSchema = z.object({
+  eventId: uuid(),
+  golferId: uuid(),
+  ...scoreFields,
 });
 
-export const createEventSchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date is required."),
-  time: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, "Time is required."),
-  location: z.string().min(1, `Location${isRequiredError}`).trim(),
-  description: z.string().min(1, `Description${isRequiredError}`).trim(),
-  leagueWeek: z.coerce.number().min(1, `League Week${isRequiredError}`),
-  isTwoManMatch: z.boolean({ message: `Two Man Match${isRequiredError}` }),
-  isChampionship: z.boolean({
-    message: `Club Championship${isRequiredError}`,
-  }),
+export const updateScoreSchema = z.object({
+  id: uuid(),
+  eventId: uuid(),
+  ...scoreFields,
 });
+
+export const MATCH_TOTAL_POINTS = 21;
+
+const matchPoints = (label: string) =>
+  z.coerce
+    .number({ message: `${label} must be a number` })
+    .min(0, `${label} can't be negative`)
+    .max(
+      MATCH_TOTAL_POINTS,
+      `${label} can't be more than ${MATCH_TOTAL_POINTS}`,
+    )
+    .refine(
+      (n) => Number.isInteger(n * 2),
+      `${label} must be a whole or half point, like 10 or 10.5`,
+    );
+
+export const updateMatchupSchema = z
+  .object({
+    eventId: uuid(),
+    matchupOneId: uuid(),
+    matchupTwoId: uuid(),
+    matchupOneScore: matchPoints("Team one's points"),
+    matchupTwoScore: matchPoints("Team two's points"),
+  })
+  .refine((d) => d.matchupOneScore + d.matchupTwoScore === MATCH_TOTAL_POINTS, {
+    message: `Points must add up to ${MATCH_TOTAL_POINTS} (a tie is ${MATCH_TOTAL_POINTS / 2}–${MATCH_TOTAL_POINTS / 2})`,
+    path: ["matchupTwoScore"],
+  });
 
 const playerName = z
   .string()
   .trim()
-  .max(60, "Names must be 60 characters or fewer");
+  .max(60, "Player names must be 60 characters or fewer");
 
 export const eventRegisterSchema = z.object({
-  player1: playerName.min(1, `Player 1${isRequiredError}`),
+  player1: playerName.min(1, "Enter at least one player's name"),
   player2: playerName,
   player3: playerName,
   player4: playerName,
@@ -100,138 +236,29 @@ export const eventRegisterSchema = z.object({
     .max(1000, "Comments must be 1000 characters or fewer"),
 });
 
-export const updateEventSchema = z.object({
-  id: z.string().min(1, `ID${isRequiredError}`).trim(),
-  date: z.string(),
-  time: z.string(),
-  location: z.string().min(1, `Location${isRequiredError}`).trim(),
-  description: z.string().min(1, `Description${isRequiredError}`).trim(),
-  leagueWeek: z.coerce.number({ message: `League Week${isRequiredError}` }),
-  isTwoManMatch: z.boolean({ message: `Two Man Match${isRequiredError}` }),
-  isChampionship: z.boolean({
-    message: `Club Championship${isRequiredError}`,
-  }),
-});
-
-export const createScoreSchema = z.object({
-  eventId: z.string().min(1, `Event ID${isRequiredError}`),
-  golferId: z.string().min(1, `Golfer ID${isRequiredError}`),
-  score: z.coerce.number({ message: `Score${isRequiredError}` }),
-  birdies: z.coerce.number({ message: `Birdies${isRequiredError}` }),
-  snowmen: z.coerce.number({ message: `Snowmen${isRequiredError}` }),
-  closestToPinFeet: z.preprocess((value) => {
-    if (value === "" || value === undefined || value === null) {
-      return null;
-    }
-    if (typeof value === "string") {
-      return Number(value);
-    }
-    return value;
-  }, z.number().nullable()),
-  closestToPinInches: z.preprocess((value) => {
-    if (value === "" || value === undefined || value === null) {
-      return null;
-    }
-    if (typeof value === "string") {
-      return Number(value);
-    }
-    return value;
-  }, z.number().nullable()),
-});
-
-export const updateScoreSchema = z.object({
-  id: z.string().min(1, `ID${isRequiredError}`).trim(),
-  eventId: z.string().min(1, `Event ID${isRequiredError}`),
-  score: z.coerce.number({ message: `Score${isRequiredError}` }),
-  birdies: z.coerce.number({ message: `Birdies${isRequiredError}` }),
-  snowmen: z.coerce.number({ message: `Snowmen${isRequiredError}` }),
-  closestToPinFeet: z.preprocess((value) => {
-    if (value === "" || value === undefined || value === null) {
-      return null;
-    }
-    if (typeof value === "string") {
-      return Number(value);
-    }
-    return value;
-  }, z.number().nullable()),
-  closestToPinInches: z.preprocess((value) => {
-    if (value === "" || value === undefined || value === null) {
-      return null;
-    }
-    if (typeof value === "string") {
-      return Number(value);
-    }
-    return value;
-  }, z.number().nullable()),
-});
-
-export const updateMatchupSchema = z.object({
-  eventId: z.string().min(1, `Event ID${isRequiredError}`).trim(),
-  matchupOneId: z.string().min(1, `MatchupOne ID${isRequiredError}`).trim(),
-  matchupTwoId: z.string().min(1, `MatchupTwo ID${isRequiredError}`).trim(),
-  matchupOneScore: z.coerce.number({
-    message: `MatchupOne Score${isRequiredError}`,
-  }),
-  matchupTwoScore: z.coerce.number({
-    message: `MatchupTwo Score${isRequiredError}`,
-  }),
-});
-
-export const updateTwoManTeamSchema = z.object({
-  teamId: z.string().min(1, `Team ID${isRequiredError}`).trim(),
-  number: z.coerce.number({ message: `Team Number${isRequiredError}` }),
-});
-
 export const updateImageSchema = z.object({
-  id: z.string().min(1, `Image ID${isRequiredError}`).trim(),
-  displayed: z.boolean({ message: `Displayed status${isRequiredError}` }),
-  isHomeSplash: z.boolean({
-    message: `isHomeSplash status${isRequiredError}`,
-  }),
-  isScheduleSplash: z.boolean({
-    message: `isScheduleSplash status${isRequiredError}`,
-  }),
-  isWeeklyScoresSplash: z.boolean({
-    message: `isWeeklyScoresSplash status${isRequiredError}`,
-  }),
-  isScoringAveragesSplash: z.boolean({
-    message: `isScoringAveragesSplash status${isRequiredError}`,
-  }),
-  isTwoManLeagueSplash: z.boolean({
-    message: `isTwoManLeagueSplash status${isRequiredError}`,
-  }),
-  isClubChampionshipSplash: z.boolean({
-    message: `isClubChampionshipSplash status${isRequiredError}`,
-  }),
-  isContestsSplash: z.boolean({
-    message: `isContestsSplash status${isRequiredError}`,
-  }),
-  isVideoOfTheWeek: z.boolean({
-    message: `isVideoOfTheWeek status${isRequiredError}`,
-  }),
-  isTwoManChamps: z.boolean({
-    message: `isTwoManChamps status${isRequiredError}`,
-  }),
-  isBpgcTv: z.boolean({ message: `isBpgcTv status${isRequiredError}` }),
+  id: uuid(),
+  displayed: flag("Show in gallery"),
+  isHomeSplash: flag("Home page background"),
+  isScheduleSplash: flag("Schedule background"),
+  isWeeklyScoresSplash: flag("Weekly scores background"),
+  isScoringAveragesSplash: flag("Scoring averages background"),
+  isTwoManLeagueSplash: flag("Two-man league background"),
+  isClubChampionshipSplash: flag("Club championship background"),
+  isContestsSplash: flag("Contests background"),
+  isVideoOfTheWeek: flag("Video of the week"),
+  isTwoManChamps: flag("Two-man champs"),
+  isBpgcTv: flag("BPGC TV"),
 });
 
 export const updateSiteSettingsSchema = z.object({
-  id: z.string().min(1, `ID${isRequiredError}`).trim(),
+  id: uuid(),
   bpgcNews: z
-    .string({ message: "BPGC News must be a string!" })
+    .string({ message: "BPGC News must be text" })
     .trim()
+    .max(2000, "BPGC News must be 2000 characters or fewer")
     .optional(),
-  leagueYear: z.coerce
-    .number({ message: "League Year must be a number!" })
-    .min(4, `Year${isRequiredError} and must be 4 digits!`),
-  clubChampionshipYear: z.coerce
-    .number({
-      message: "CC Year must be a number!",
-    })
-    .min(4, `Year${isRequiredError}`),
-  twoManLeagueYear: z.coerce
-    .number({
-      message: "Two-Man League Year must be a number!",
-    })
-    .min(4, `Year${isRequiredError}`),
+  leagueYear: year("League year"),
+  clubChampionshipYear: year("Club championship year"),
+  twoManLeagueYear: year("Two-man league year"),
 });

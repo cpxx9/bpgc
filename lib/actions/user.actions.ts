@@ -1,6 +1,6 @@
 "use server";
 
-import { signInFormSchema, signUpFormSchema } from "@/lib/validators";
+import { idSchema, signInFormSchema, signUpFormSchema, updateUserSchema } from "@/lib/validators";
 import { auth, signIn, signOut } from "@/auth";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { hashSync } from "bcrypt-ts-edge";
@@ -110,7 +110,7 @@ export async function getUserById(userId: string | undefined) {
     select: { id: true, name: true, email: true, role: true },
   });
   if (!user) throw new Error("User not found");
-  return user;
+  return { ...user, role: user.role === "admin" ? ("admin" as const) : ("user" as const) };
 }
 
 export async function getAllUsers({
@@ -151,10 +151,11 @@ export async function getAllUsers({
   });
 }
 
-export async function deleteUser(id: string) {
+export async function deleteUser(rawId: string) {
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
+    const id = idSchema.parse(rawId);
     await prisma.user.delete({ where: { id } });
     revalidatePath("/admin/users");
     return {
@@ -169,10 +170,11 @@ export async function deleteUser(id: string) {
   }
 }
 
-export async function updateUser(user: UpdateUser) {
+export async function updateUser(input: UpdateUser) {
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
+    const user = updateUserSchema.parse(input);
     await prisma.user.update({
       where: { id: user.id },
       data: {

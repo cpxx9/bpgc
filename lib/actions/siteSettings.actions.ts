@@ -2,6 +2,7 @@
 
 import { auth } from "@/auth";
 import { prisma } from "@/db/prisma";
+import { updateSiteSettingsSchema } from "@/lib/validators";
 import { requireAdminAction } from "@/lib/auth-guard";
 import { revalidatePublic } from "@/lib/revalidate-public";
 import { formatError } from "@/lib/utils";
@@ -123,11 +124,12 @@ export async function getTwoManLeagueYear(): Promise<ActionResult<number>> {
 }
 
 export async function updateSiteSettings(
-  siteSettings: UpdateSiteSettings,
+  input: UpdateSiteSettings,
 ): Promise<ActionResultMessage> {
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
+    const siteSettings = updateSiteSettingsSchema.parse(input);
     const session = await auth();
     if (!session) throw new Error("You are not authorized!");
 

@@ -3,6 +3,7 @@
 import { revalidatePublic } from "@/lib/revalidate-public";
 
 import { prisma } from "@/db/prisma";
+import { createMatchSchema, idSchema } from "@/lib/validators";
 import { requireAdminAction } from "@/lib/auth-guard";
 import { PAGE_SIZE } from "@/lib/constants";
 import { formatError } from "@/lib/utils";
@@ -10,10 +11,11 @@ import { Match } from "@/types";
 import { revalidatePath } from "next/cache";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 
-export async function createMatch(matchInfo: Match) {
+export async function createMatch(input: Match) {
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
+    const matchInfo = createMatchSchema.parse(input);
     if (matchInfo.twoManTeamOneID === matchInfo.twoManTeamTwoID) {
       throw new Error("Opponents cannot be the same team!");
     }
@@ -101,10 +103,12 @@ export async function getMatchesByEventId(eventId: string) {
   }
 }
 
-export async function deleteMatch(id: string, eventId: string) {
+export async function deleteMatch(rawId: string, rawEventId: string) {
   try {
     const admin = await requireAdminAction();
     if (!admin) throw new Error("You are not authorized!");
+    const id = idSchema.parse(rawId);
+    const eventId = idSchema.parse(rawEventId);
     await prisma.match.delete({ where: { id: id } });
 
     revalidatePath(`/admin/events/${eventId}`);
