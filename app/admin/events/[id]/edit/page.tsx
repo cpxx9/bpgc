@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import UpdateEventForm from "@/components/admin/update-event-form";
 import { requireAdmin } from "@/lib/auth-guard";
 import { getEventById } from "@/lib/actions/event.actions";
-import { convertToFormDate, convertToFormTime } from "@/lib/utils";
 import { FormEvent } from "@/types";
 import { dateTimeFormParts } from "@/lib/datetime";
 

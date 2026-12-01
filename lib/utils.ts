@@ -130,36 +130,6 @@ export function formUrlQuery({
   );
 }
 
-export function convertToFormDate(date: Date): string {
-  const parsedDateArr = date
-    .toLocaleDateString("en-US", { timeZone: "EST" })
-    .split("/");
-  let newStringArr: string[] = [];
-  parsedDateArr.forEach((element) => {
-    if (element.length > 1) {
-      newStringArr.push(element);
-    } else {
-      newStringArr.push(`0${element}`);
-    }
-  });
-  return `${newStringArr[2]}-${newStringArr[0]}-${newStringArr[1]}`;
-}
-
-export function convertToFormTime(time: Date): string {
-  const parsedTime = time
-    .toLocaleTimeString("en-US", { timeZone: "EST" })
-    .split(" ")[0];
-  const parsedTimeArr = parsedTime.split(":");
-  parsedTimeArr.forEach((element, index) => {
-    if (element.length > 1) {
-      return;
-    } else {
-      parsedTimeArr[index] = `0${element}`;
-    }
-  });
-  return `${parsedTimeArr[0]}:${parsedTimeArr[1]}:${parsedTimeArr[2]}`;
-}
-
 export function abbrevName({
   firstName,
   lastName,
