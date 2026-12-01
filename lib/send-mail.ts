@@ -4,11 +4,12 @@ import nodemailer from "nodemailer";
 import { headers } from "next/headers";
 import { ZodError } from "zod";
 import { getNextEvent } from "@/lib/actions/event.actions";
-import { convertToFormDate, convertToFormTime, formatError } from "@/lib/utils";
+import { formatError } from "@/lib/utils";
 import { eventRegisterSchema } from "@/lib/validators";
 import { escapeHtml } from "@/lib/escape-html";
 import { allowMailAttempt } from "@/lib/rate-limit-email";
 import type { ActionResultMessage } from "@/types";
+import { formatEventDate, formatEventTime } from "@/lib/datetime";
 
 const OK: ActionResultMessage = { success: true, message: "Email sent!" };
 
@@ -60,27 +61,30 @@ export async function sendMail(
 
     const { data: event } = await getNextEvent();
     if (!event) {
-      return { success: false, message: "There's no upcoming event to register for." };
+      return {
+        success: false,
+        message: "There's no upcoming event to register for.",
+      };
     }
     const to = process.env.SITE_MAIL_RECEIVER;
     if (!to) throw new Error("SITE_MAIL_RECEIVER is not set");
 
-    const date = convertToFormDate(event.date);
-    const tee = convertToFormTime(event.time);
+    const date = formatEventDate(event.startsAt);
+    const tee = formatEventTime(event.startsAt);
 
     const text = [
-  "Player Registration",
-  `Event: ${event.description}`,
-  `Date: ${date}`,
-  `Course: ${event.location}`,
-  `1st Tee time: ${tee}`,
-  "",
-  `Player 1: ${data.player1}`,
-  ...(data.player2 ? [`Player 2: ${data.player2}`] : []),
-  ...(data.player3 ? [`Player 3: ${data.player3}`] : []),
-  ...(data.player4 ? [`Player 4: ${data.player4}`] : []),
-  ...(data.comment ? ["", `Comment: ${data.comment}`] : []),
-].join("\n");
+      "Player Registration",
+      `Event: ${event.description}`,
+      `Date: ${date}`,
+      `Course: ${event.location}`,
+      `1st Tee time: ${tee}`,
+      "",
+      `Player 1: ${data.player1}`,
+      ...(data.player2 ? [`Player 2: ${data.player2}`] : []),
+      ...(data.player3 ? [`Player 3: ${data.player3}`] : []),
+      ...(data.player4 ? [`Player 4: ${data.player4}`] : []),
+      ...(data.comment ? ["", `Comment: ${data.comment}`] : []),
+    ].join("\n");
 
     const html = `
 <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;font-size:16px;line-height:1.4">
