@@ -103,6 +103,7 @@ export async function getUserCount() {
 }
 
 export async function getUserById(userId: string | undefined) {
+  if (!(await requireAdminAction())) throw new Error("You are not authorized!");
   if (!userId) throw new Error("No id passed");
   const user = await prisma.user.findFirst({
     where: { id: userId },

@@ -2,8 +2,8 @@ import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError } from "uploadthing/server";
 import { auth } from "@/auth";
 import { requireAdminAction } from "@/lib/auth-guard";
-import { createImage } from "@/lib/actions/image.actions";
 import { formatError } from "@/lib/utils";
+import { saveUploadedImage } from "@/lib/data/images";
 
 const f = createUploadthing();
 
@@ -22,17 +22,17 @@ export const ourFileRouter = {
     })
     .onUploadComplete(async ({ metadata, file }) => {
       try {
-        const actionResult = await createImage({
+        await saveUploadedImage({
           url: file.ufsUrl,
           key: file.key,
           fileName: file.name,
         });
-        if (!actionResult || !actionResult.success) {
-          throw new Error(actionResult?.message || "Database saving failed");
-        }
-        return { uploadedBy: metadata.userId, actionResult };
+        return { uploadedBy: metadata.userId };
       } catch (err) {
-        throw new UploadThingError(formatError(err));
+        console.error("saveUploadedImage failed:", err);
+        throw new UploadThingError(
+          "Image uploaded but not saved to the database.",
+        );
       }
     }),
 } satisfies FileRouter;

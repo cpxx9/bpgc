@@ -52,31 +52,6 @@ const IMAGE_FILTERS: FilterResolvers<Prisma.ImagesWhereInput> = {
         : null,
 };
 
-export async function createImage(data: {
-  url: string;
-  key: string;
-  fileName: string;
-}): Promise<ActionResultMessage> {
-  try {
-    const image = await prisma.images.create({
-      data,
-    });
-
-    revalidatePath("/admin/gallery");
-    revalidatePublic("images");
-
-    return {
-      success: true,
-      message: `Image uploaded successfully! (${data.url})`,
-    };
-  } catch (err) {
-    return {
-      success: false,
-      message: `Image was not saved to the Database! It was uploaded to storage. ${formatError(err)}`,
-    };
-  }
-}
-
 export async function getImageById(
   imageId: string | undefined,
 ): Promise<ActionResult<DbImageAdmin>> {
