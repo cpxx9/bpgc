@@ -1,16 +1,13 @@
 import "server-only";
-import { createHmac } from "crypto";
 import { prisma } from "@/db/prisma";
+import { hashValue } from "@/lib/rate-limit";
 
 const HOUR = 60 * 60 * 1000;
 const PER_IP_PER_HOUR = 5;
 const GLOBAL_PER_HOUR = 30;
 
-const hashIp = (ip: string) =>
-  createHmac("sha256", process.env.NEXTAUTH_SECRET ?? "").update(ip).digest("hex");
-
 export async function allowMailAttempt(ip: string): Promise<boolean> {
-  const ipHash = hashIp(ip);
+  const ipHash = hashValue(`mail:${ip}`);
   const since = new Date(Date.now() - HOUR);
 
   await prisma.mailAttempt.create({ data: { ipHash } });

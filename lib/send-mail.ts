@@ -10,6 +10,7 @@ import { escapeHtml } from "@/lib/escape-html";
 import { allowMailAttempt } from "@/lib/rate-limit-email";
 import type { ActionResultMessage } from "@/types";
 import { formatEventDate, formatEventTime } from "@/lib/datetime";
+import { getClientIp } from "@/lib/rate-limit";
 
 const OK: ActionResultMessage = { success: true, message: "Email sent!" };
 
@@ -47,17 +48,7 @@ export async function sendMail(
       comment: formData.get("comment") ?? "",
     });
 
-    const h = await headers();
-    const ip =
-      h.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-      h.get("x-real-ip") ??
-      "unknown";
-    if (!(await allowMailAttempt(ip))) {
-      return {
-        success: false,
-        message: "Too many registrations right now. Please try again later.",
-      };
-    }
+    const ip = getClientIp(await headers());
 
     const { data: event } = await getNextEvent();
     if (!event) {
