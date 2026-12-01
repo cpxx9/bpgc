@@ -19,17 +19,18 @@ const getYesterday = () => {
 
 export const signInFormSchema = z.object({
   email: z.string().email("Invalid email address").trim(),
-  password: z.string().min(6, "Password must be at least 6 characters."),
+  password: z.string().min(1, `Password${isRequiredError}`).max(200),
 });
 
 export const signUpFormSchema = z
   .object({
     name: z.string().min(3, "Name must be at least 3 characters").trim(),
     email: z.string().email("Invalid email address"),
-    password: z.string().min(6, "Password must be at least 6 characters."),
-    confirmPassword: z
+    password: z
       .string()
-      .min(6, "Confirmed password must be at least 6 characters."),
+      .min(8, "Password must be at least 8 characters.")
+      .max(72, "Password must be 72 characters or fewer."),
+    confirmPassword: z.string().min(1, "Please confirm the password."),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match.",
